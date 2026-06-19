@@ -1,0 +1,60 @@
+# Testbench Patterns
+
+Use this reference when creating or reviewing simulation tests for RTL modules.
+
+## Defaults
+
+- Keep the testbench self-checking.
+- Drive and sample signals on clock edges, not arbitrary delays, unless modeling an intentional asynchronous event.
+- Add a timeout so failed tests do not hang.
+- Print a clear pass/fail line.
+- Test reset behavior before normal transactions.
+- Cover boundary values and protocol stalls.
+
+## Structure
+
+Recommended order:
+
+1. Parameters and localparams.
+2. Clock and reset generation.
+3. DUT instance with named ports.
+4. Small tasks for repeated bus/protocol actions.
+5. Scoreboard or expected-value checks.
+6. Directed tests.
+7. Optional randomized stress.
+8. Timeout and final pass/fail.
+
+## Clocked Checks
+
+```verilog
+task expect_eq;
+  input [31:0] actual;
+  input [31:0] expected;
+  begin
+    if (actual !== expected) begin
+      $display("FAIL: actual=%0h expected=%0h at %0t", actual, expected, $time);
+      $fatal;
+    end
+  end
+endtask
+```
+
+## Timeout
+
+```verilog
+initial begin
+  repeat (10000) @(posedge clk);
+  $display("FAIL: timeout");
+  $fatal;
+end
+```
+
+## Coverage Checklist
+
+- Reset entry and reset release.
+- First transaction after reset.
+- Minimum and maximum parameter values that are practical to simulate.
+- Empty, full, idle, stall, and simultaneous operations for buffering logic.
+- Back-to-back transfers.
+- Invalid or ignored inputs when the interface defines them.
+- CDC stress with unrelated clock ratios when the design crosses domains.

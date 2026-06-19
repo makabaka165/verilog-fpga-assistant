@@ -1,0 +1,31 @@
+Verilog FPGA Assistant
+Copyright 2026
+
+This product includes independently written FPGA workflow guidance for
+Verilog/SystemVerilog, XDC constraints, Vivado-oriented reports, simulation,
+CDC review, and timing closure.
+
+This project is not affiliated with, endorsed by, or sponsored by AMD/Xilinx,
+lowRISC, or any third-party skill project.
+
+Vivado, Xilinx, and AMD product names are trademarks or registered trademarks
+of their respective owners. They are used only for compatibility and technical
+context.
+
+The RTL style guidance is independently written. Some readability preferences
+were influenced by the public lowRISC style guide project:
+
+  https://github.com/lowRISC/style-guides
+
+The lowRISC style guide project is licensed under Creative Commons Attribution
+4.0 International:
+
+  https://raw.githubusercontent.com/lowRISC/style-guides/master/LICENSE
+
+This project does not include AMD/Xilinx documentation text, tables, figures,
+screenshots, or chapter structure. Relevant vendor documentation should be
+consulted for exact tool behavior and device-specific details.
+
+This project does not intentionally include text from third-party skills. If any
+third-party text is identified later, remove it or preserve its license and
+attribution before publication.

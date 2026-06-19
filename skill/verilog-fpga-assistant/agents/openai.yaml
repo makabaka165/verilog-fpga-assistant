@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verilog FPGA Assistant"
+  short_description: "Vivado-oriented Verilog and FPGA workflow"
+  default_prompt: "Use this skill to write, review, constrain, simulate, synthesize, implement, and debug Verilog/SystemVerilog FPGA projects with tool-backed evidence."
