@@ -6,46 +6,62 @@
 
 # Verilog FPGA Assistant
 
-**A Vivado-oriented workflow skill for FPGA RTL design, verification, constraints, and timing analysis.**
+**A single-agent Codex skill for Vivado-oriented Verilog/SystemVerilog FPGA work.**
 
 ![Skill](https://img.shields.io/badge/Skill-Verilog%20FPGA%20Assistant-2563eb)
-![RTL](https://img.shields.io/badge/RTL-Verilog%20%2F%20SystemVerilog-0f766e)
+![Mode](https://img.shields.io/badge/Mode-Single%20Agent-0f766e)
 ![Vivado](https://img.shields.io/badge/Vivado-Oriented-8b5cf6)
 ![License](https://img.shields.io/badge/License-Apache--2.0-111827)
 
 </div>
 
-## Overview
+## What This Skill Is For
 
-Verilog FPGA Assistant is a local skill for FPGA engineering work. It helps an AI agent move from a hardware request to practical RTL, verification, constraints, Vivado checks, and timing analysis without losing track of assumptions or evidence.
+Verilog FPGA Assistant is the compact FPGA assistant skill: use it for everyday RTL, testbench, XDC, Vivado/XSim report, and timing-analysis tasks where one agent can do the work directly.
 
-The skill is designed around a hardware-first workflow:
+It is designed to make an AI agent behave more like an FPGA engineer: classify the task branch, gather hardware facts, load only the relevant reference, act on the artifact, verify what can be verified, and hand off assumptions plus residual risk.
 
-| Area | What the skill emphasizes |
+Use this skill for:
+
+| Branch | Typical tasks |
 | --- | --- |
-| Requirements | Clocks, resets, interfaces, widths, latency, throughput, target device, and CDC assumptions |
-| RTL | Synthesizable Verilog/SystemVerilog, explicit widths, reset behavior, FSM/datapath clarity, and synthesis safety |
-| Verification | Self-checking testbenches, timeout guards, reset tests, edge cases, scoreboards, and pass/fail criteria |
-| Constraints | XDC clocks, generated clocks, IO constraints, CDC intent, and justified timing exceptions |
-| Reports | XSim/Vivado logs, synthesis messages, DRC, methodology, utilization, CDC, and timing summaries |
-| Closure | Timing-path classification before proposing RTL, XDC, or implementation-strategy fixes |
+| RTL implementation | Counters, PWM, FSMs, UART/SPI-style blocks, FIFOs, ready/valid slices, synchronizers |
+| RTL review | Synthesis safety, reset behavior, CDC risk, width issues, inferred memories/DSPs |
+| Testbenches | Self-checking tests, timeout guards, scoreboards, reset and boundary coverage |
+| Constraints | XDC clocks, generated clocks, IO timing, clock groups, false/multicycle path review |
+| Vivado reports | XSim logs, synthesis warnings, utilization, DRC, methodology, timing summaries |
+| Timing debug | Path classification before proposing RTL or XDC changes |
+
+For heavier work that benefits from explicit AI hardware roles, handoff packets, evidence ledgers, and Orchestrator arbitration, use [fpga-multi-agent-team](https://github.com/makabaka165/fpga-multi-agent-team) instead.
 
 ## Install
 
-Clone this repository:
+Clone the repository:
 
 ```powershell
 git clone https://github.com/makabaka165/verilog-fpga-assistant.git
 cd verilog-fpga-assistant
 ```
 
-Copy the installable skill folder into your local skills directory:
+Copy the installable skill folder into your Codex skills directory.
+
+PowerShell:
 
 ```powershell
-Copy-Item -Recurse skill/verilog-fpga-assistant "$env:USERPROFILE\.codex\skills\verilog-fpga-assistant"
+$dest = "$env:USERPROFILE\.codex\skills\verilog-fpga-assistant"
+Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue
+Copy-Item -Recurse skill/verilog-fpga-assistant $dest
 ```
 
-The installable skill folder is:
+Bash:
+
+```bash
+mkdir -p ~/.codex/skills
+rm -rf ~/.codex/skills/verilog-fpga-assistant
+cp -R skill/verilog-fpga-assistant ~/.codex/skills/
+```
+
+The installable folder is:
 
 ```text
 skill/verilog-fpga-assistant/
@@ -56,48 +72,48 @@ skill/verilog-fpga-assistant/
 
 ## Usage
 
-Ask your agent to use the skill by name:
+Ask Codex or another compatible agent to use the skill by name:
 
 ```text
-Use the verilog-fpga-assistant skill to review this Verilog module for synthesis safety, reset behavior, CDC risk, and testbench gaps.
+Use verilog-fpga-assistant to implement a parameterized PWM module.
+Before writing RTL, list clocks, resets, interfaces, widths, assumptions, and verification strategy.
 ```
 
-For implementation work:
+Review RTL:
 
 ```text
-Use verilog-fpga-assistant to implement this FPGA block.
-Before writing RTL, list clocks, resets, interfaces, parameters, latency assumptions, CDC handling, and verification strategy.
+Use verilog-fpga-assistant to review this Verilog module for synthesis safety,
+reset behavior, CDC risk, timing risk, and testbench gaps.
 ```
 
-For constraints or timing work:
+Analyze constraints and timing reports:
 
 ```text
 Use verilog-fpga-assistant to analyze these XDC constraints and Vivado timing reports.
-Classify timing paths before proposing RTL or constraint changes.
+Classify failing paths before proposing RTL or constraint changes.
 ```
 
-## Skill Workflow
+## Runtime Contract
+
+For nontrivial FPGA tasks, the skill steers the agent to report:
+
+- `Branch`: primary branch and any secondary branches.
+- `Hardware facts`: clocks, resets, interfaces, widths, CDC, target assumptions, and hardware-changing unknowns.
+- `Artifacts`: changed or proposed RTL/testbench/XDC/report work, with integration notes.
+- `Evidence`: checks run, checks not run, and why.
+- `Residual risk`: unverified behavior and the next engineering check.
+
+## Workflow
 
 ```mermaid
 flowchart LR
-  R[Requirements] --> A[Architecture Plan]
-  A --> RTL[RTL Implementation or Review]
-  RTL --> V[Self-checking Verification]
-  V --> C[XDC and CDC Review]
-  C --> X[Vivado/XSim Evidence]
-  X --> T[Timing Classification]
-  T --> H[Engineering Handoff]
+  B[Classify branch] --> F[Gather hardware facts]
+  F --> P[Plan hardware intent]
+  P --> R[Load relevant reference]
+  R --> A[Implement, review, or debug]
+  A --> V[Verify with available checks]
+  V --> H[Handoff evidence and risk]
 ```
-
-For nontrivial FPGA tasks, the skill asks the agent to produce:
-
-- a concise hardware plan before RTL changes;
-- synthesizable RTL aligned with project language/style;
-- self-checking testbench guidance and pass/fail criteria;
-- XDC constraint reasoning with hardware justification;
-- Vivado/XSim report interpretation when tool output is available;
-- timing root-cause classification before fixes;
-- residual risks and checks not yet run.
 
 ## Repository Contents
 
@@ -124,20 +140,31 @@ For nontrivial FPGA tasks, the skill asks the agent to produce:
             `-- vivado-mcp-workflow.md
 ```
 
-## Design Boundaries
+## Validation Status
 
-- This skill is not a replacement for simulation, synthesis, implementation, timing closure, CDC review, DRC, methodology review, or board-level signoff.
-- Timing exceptions must describe real hardware intent; they should not hide failing paths.
-- Board readiness requires correct pin constraints, IO standards, voltage compatibility, configuration settings, and external IO timing when applicable.
-- Vendor documentation should be consulted for exact tool behavior and device-specific details.
-
-## Validation
-
-The installable skill folder has been checked with the standard skill validator:
+This version has been checked as a Codex skill package:
 
 ```text
-Skill is valid!
+quick_validate.py: passed
+agents/openai.yaml: parsed successfully
 ```
+
+It was also smoke-tested during development with Vivado 2024.2 on a small PWM example:
+
+```text
+XSim behavioral simulation: PASS
+Vivado synthesis: completed with 0 errors and 0 critical warnings
+Implementation / bitstream: not run
+```
+
+Board-level readiness still requires real board constraints, pin locations, I/O standards, configuration voltage, external I/O timing where applicable, and post-implementation timing/DRC/methodology evidence.
+
+## Design Boundaries
+
+- This skill does not replace simulation, synthesis, implementation, timing closure, CDC review, DRC, methodology review, or board-level signoff.
+- Timing exceptions must describe real hardware intent; they should not hide failing paths.
+- Tool-backed claims should cite actual logs or reports. If a check was not run, the result must stay unverified.
+- Vendor documentation should be consulted for exact Vivado behavior, XDC semantics, timing analysis, and device-specific details.
 
 ## Legal Notes
 
@@ -148,4 +175,3 @@ See [ATTRIBUTIONS.md](ATTRIBUTIONS.md), [NOTICE](NOTICE), and [LEGAL_REVIEW.md](
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
-

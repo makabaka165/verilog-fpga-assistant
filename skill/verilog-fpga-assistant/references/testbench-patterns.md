@@ -1,6 +1,6 @@
 # Testbench Patterns
 
-Use this reference when creating or reviewing simulation tests for RTL modules.
+Use this reference when creating, repairing, or reviewing simulation testbenches for RTL modules. Do not load it for pure RTL, XDC, or timing-report work.
 
 ## Defaults
 
@@ -10,6 +10,7 @@ Use this reference when creating or reviewing simulation tests for RTL modules.
 - Print a clear pass/fail line.
 - Test reset behavior before normal transactions.
 - Cover boundary values and protocol stalls.
+- Keep simulator directives such as `timescale` consistent across DUT and testbench files to avoid XSim warning noise.
 
 ## Structure
 

@@ -16,6 +16,8 @@ Do not change RTL or XDC until the path is understood. Collect:
 - clock relationship
 - related methodology, DRC, CDC, and clock interaction messages
 
+Load `vivado-xdc-guidelines.md` only when the timing question involves clocks, generated clocks, IO delays, false paths, multicycle paths, async clock groups, or an XDC edit. For pure same-clock datapath closure, keep the analysis here.
+
 ## Classification
 
 Common root causes:

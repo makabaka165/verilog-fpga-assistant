@@ -2,6 +2,16 @@
 
 Use this reference when generating common FPGA logic. Treat snippets as starting points and adapt reset, width, naming, and interface behavior to the project.
 
+## Contents
+
+- [Pattern Selection](#pattern-selection)
+- [Counter Tick](#counter-tick)
+- [Edge Detector](#edge-detector)
+- [Two-Stage Synchronizer](#two-stage-synchronizer)
+- [Valid/Ready Register Slice](#validready-register-slice)
+- [FSM Skeleton](#fsm-skeleton)
+- [FIFO Notes](#fifo-notes)
+
 ## Pattern Selection
 
 - 1-bit async input to clock domain: destination-domain synchronizer.
@@ -28,7 +38,7 @@ always @(posedge clk) begin
     cnt  <= {CNT_WIDTH{1'b0}};
     tick <= 1'b1;
   end else begin
-    cnt  <= cnt + {{(CNT_WIDTH-1){1'b0}}, 1'b1};
+    cnt  <= cnt + 1'b1;
     tick <= 1'b0;
   end
 end

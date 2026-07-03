@@ -1,11 +1,11 @@
 ---
 name: verilog-fpga-assistant
-description: Vivado-oriented Verilog/SystemVerilog FPGA development workflow. Use when an AI agent needs to write, modify, review, constrain, simulate, synthesize, implement, or debug RTL for FPGA projects, especially Xilinx/Vivado flows, XDC constraints, timing closure, CDC/reset handling, testbenches, common RTL blocks such as FSMs, counters, PWM, UART, SPI, FIFO, debouncers, edge detectors, ready/valid pipelines, or when analyzing XSim/Vivado warnings, reports, timing, utilization, DRC, methodology, or FPGA coding style.
+description: "FPGA assistant for Vivado-oriented Verilog/SystemVerilog RTL work. Use for single-agent FPGA tasks: generate or modify RTL, review synthesis/CDC/reset safety, create self-checking testbenches, write or review XDC constraints, analyze Vivado/XSim reports, debug timing/resource issues, or adapt common blocks such as FSMs, counters, PWM, UART, SPI, FIFOs, debouncers, edge detectors, and ready/valid pipelines."
 ---
 
 # Verilog FPGA Assistant
 
-Use this skill for FPGA RTL work where hardware correctness, verification evidence, and implementation reports matter. Prefer project-local files and measured tool output over generic advice. Use vendor documentation only to verify tool behavior, constraints, and device-specific details when precision matters. Keep responses practical: identify the hardware intent, choose conservative RTL structures, verify with the fastest suitable checks, and escalate to Vivado implementation/timing only when the task requires it.
+Run a compact FPGA assistant loop: classify the branch, gather hardware facts, act with the relevant reference only, verify what can be verified, and hand off assumptions plus residual risk.
 
 This skill is not affiliated with, endorsed by, or sponsored by AMD/Xilinx, lowRISC, or any third-party skill project. See the repository `ATTRIBUTIONS.md` and `NOTICE` before redistributing this skill.
 
@@ -17,36 +17,50 @@ This skill is not affiliated with, endorsed by, or sponsored by AMD/Xilinx, lowR
 4. This skill's bundled references for workflow heuristics, review checklists, and reusable RTL/testbench patterns.
 5. Public style guides may inform readability preferences only when attributed; project style overrides generic style.
 
-## Workflow
+## Steps
 
-Before writing or changing RTL, identify clocks, resets, interfaces, widths, latency/throughput needs, target board/part, and every signal that crosses clock domains. Ask only when missing information can change hardware behavior; otherwise choose conservative defaults and state them.
+1. Classify the branch before acting: `rtl-implement`, `rtl-review`, `testbench`, `constraints`, `timing-report`, `vivado-run`, or `common-block`. Complete this step when the primary branch, any secondary branches, and the references to load are known.
 
-For new modules, produce a concise hardware plan first: purpose, parameters, ports, clock/reset assumptions, datapath, control flow, CDC handling, expected latency, verification strategy, and any required constraints. For complex modules, include a small block diagram, transaction table, or state table before coding.
+2. Gather hardware facts from the user request and repository before writing RTL or XDC. Account for clocks, resets, interfaces, widths, latency/throughput, target board/part, project language/style, and every CDC signal. Ask only for missing facts that would change hardware behavior; otherwise choose conservative defaults and state them. Complete this step when the hardware-changing unknowns are either answered or listed as assumptions.
 
-When coding, prefer synthesizable Verilog-2001 unless the project already uses SystemVerilog or the user requests it. Use explicit widths, named port connections, deterministic reset behavior, separated combinational/sequential logic, complete branch coverage, and no simulation-only constructs in synthesizable RTL.
+3. Plan new or complex modules before coding. Include purpose, parameters, ports, clock/reset assumptions, datapath, control flow, CDC handling, expected latency, verification strategy, and required constraints. Complete this step when the plan is specific enough that another engineer could review the hardware intent before seeing RTL.
 
-When constraints are involved, load `references/vivado-xdc-guidelines.md`. Never add `false_path`, `multicycle_path`, or async clock groups as a cosmetic timing fix; each exception must match real hardware intent and have written justification.
+4. Implement, review, or debug using branch references. Prefer synthesizable Verilog-2001 unless the project already uses SystemVerilog or the user requests it. Use explicit widths, named port connections, deterministic reset behavior, separated combinational/sequential logic, complete branch coverage, and no simulation-only constructs in synthesizable RTL. Complete this step when every changed or proposed artifact has an integration note.
 
-When timing is involved, load `references/timing-closure.md`. Read actual report data before changing RTL/XDC. Classify the failing path before fixing it: missing constraint, incorrect clock relationship, CDC, long logic depth, high fanout, route delay, IO timing, clocking, reset/control path, or congestion.
+5. Verify with the fastest credible check available. Prefer static/lint/compile checks first, then simulation, synthesis, implementation, timing, CDC/methodology/DRC, and bitstream readiness as risk increases. Complete this step when checks actually run are listed, checks not run have reasons, and no timing or CDC claim is presented as verified without report evidence.
 
-When testbenches are needed, load `references/testbench-patterns.md`. Prefer self-checking tests with clock-edge synchronization, timeout guards, directed edge cases, randomized stress when useful, and expected-vs-actual checks.
+6. Hand off the result. For RTL changes, include what changed, assumptions, integration notes, and how it was checked. For timing or constraint changes, include the report symptom, path classification, chosen fix, hardware justification, verification command/report, and residual risk. Complete this step when the user can tell what is ready, what remains unverified, and the next engineering check.
 
-When common logic is requested, load `references/rtl-patterns.md` and adapt the relevant pattern to the project style and interface. Do not paste a pattern blindly when the protocol, reset, or clocking assumptions differ.
+## Branch References
 
-When style guidance is needed, load `references/rtl-style-guidelines.md`. Treat it as a local readability baseline, not an external standard.
+- Load `references/rtl-patterns.md` for common blocks such as counters, edge detectors, synchronizers, valid/ready slices, FSMs, PWM, UART/SPI-style blocks, and FIFOs. Adapt patterns to the project protocol, reset, width, and clocking assumptions.
+- Load `references/testbench-patterns.md` when creating or repairing tests. Prefer self-checking tests with clock-edge synchronization, timeout guards, directed edge cases, randomized stress when useful, and expected-vs-actual checks.
+- Load `references/vivado-xdc-guidelines.md` for XDC clocks, IO constraints, generated clocks, clock groups, false paths, multicycle paths, and constraint validation. Never add an exception as a cosmetic timing fix.
+- Load `references/timing-closure.md` for timing failures or timing-report analysis. Read actual report data before changing RTL/XDC, and classify the failing path before proposing a fix.
+- Load `references/vivado-rtl-guidelines.md` for Vivado synthesis behavior, reset choices, RAM/DSP/register inference, CDC attributes, and synthesis safety.
+- Load `references/rtl-style-guidelines.md` only when project style is absent or the user asks for readability/style guidance; project style overrides it.
+- Load `references/vivado-mcp-workflow.md` when Vivado MCP tools are available and the task needs tool-backed checks.
 
-When Vivado MCP tools are available, load `references/vivado-mcp-workflow.md`. Prefer fast static/lint/compile checks first, then simulation, synthesis, implementation, timing, CDC/methodology/DRC, and bitstream readiness as risk increases.
+## Loading Discipline
 
-## Reference Map
+- Load only the primary branch reference first. Add a secondary reference only when the artifact or report actually touches that branch.
+- Do not load style guidance, Vivado MCP workflow, or XDC guidance speculatively.
+- For timing tasks, load `references/timing-closure.md` first; add `references/vivado-xdc-guidelines.md` only when clocks, exceptions, IO constraints, or XDC edits are part of the question.
+- For nontrivial tasks, report `References loaded` in the final answer so reference use is auditable.
 
-- `references/rtl-style-guidelines.md`: Local RTL naming, organization, always-block, FSM, comment, and beginner-friendly style guidance.
-- `references/vivado-rtl-guidelines.md`: Vivado-oriented RTL review points for reset, memory/DSP inference, CDC attributes, and synthesis safety.
-- `references/vivado-xdc-guidelines.md`: XDC clock, IO, generated-clock, timing-exception, and validation workflow guidance.
-- `references/timing-closure.md`: Timing report interpretation and hardware-first closure workflow.
-- `references/rtl-patterns.md`: Common RTL building blocks and selection rules.
-- `references/testbench-patterns.md`: Self-checking Verilog/SystemVerilog testbench patterns.
-- `references/vivado-mcp-workflow.md`: Vivado MCP tool usage order and report expectations.
+## Output Contract
 
-## Output Expectations
+For nontrivial tasks, include:
 
-For RTL changes, include what changed, assumptions, and how it was checked. For generated modules, include integration notes when useful. For timing or constraint changes, include the report symptom, path classification, chosen fix, hardware justification, verification command/report, and residual risk.
+- `Branch`: primary branch and secondary branches used.
+- `Hardware facts`: clocks, resets, interfaces, widths, CDC, target assumptions, and hardware-changing unknowns.
+- `Artifacts`: files changed or proposed code, with integration notes.
+- `Evidence`: checks run, checks not run, and why.
+- `Residual risk`: unverified behavior and next engineering check.
+
+## Hardware Rules
+
+- Prefer project-local files and measured tool output over generic advice.
+- Use official vendor documentation to verify Vivado behavior, XDC semantics, timing analysis, and device-specific primitives when precision matters; cite document titles or links instead of copying vendor prose.
+- Do not hide failing checks behind a polished answer. If implementation cannot be verified, state exactly what was not run and why.
+- Treat timing exceptions as hardware claims. Each `false_path`, `multicycle_path`, or async clock group must match real path semantics and include written justification.

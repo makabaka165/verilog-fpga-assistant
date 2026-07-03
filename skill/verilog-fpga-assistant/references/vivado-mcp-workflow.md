@@ -30,6 +30,7 @@ Run a readiness check:
 - no unresolved critical warnings
 - DRC/methodology reports reviewed
 - IO constraints match board pinout and voltage
+- timing-only validation constraints are not a substitute for verified board pinout, IOSTANDARD, and configuration voltage constraints
 
 ## Report Back
 
