@@ -11,6 +11,10 @@ Use this reference when creating, repairing, or reviewing simulation testbenches
 - Test reset behavior before normal transactions.
 - Cover boundary values and protocol stalls.
 - Keep simulator directives such as `timescale` consistent across DUT and testbench files to avoid XSim warning noise.
+- For XSim-friendly smoke tests, print exactly one clear final PASS line after all checks complete.
+- On mismatch, emit a FAIL line and stop the simulation so batch scripts can detect failure.
+- Use `!==` for checks that must catch X/Z values.
+- Avoid arbitrary delays except for clock/reset generation or intentionally asynchronous stimulus.
 
 ## Structure
 

@@ -31,6 +31,28 @@ This skill is not affiliated with, endorsed by, or sponsored by AMD/Xilinx, lowR
 
 6. Hand off the result. For RTL changes, include what changed, assumptions, integration notes, and how it was checked. For timing or constraint changes, include the report symptom, path classification, chosen fix, hardware justification, verification command/report, and residual risk. Complete this step when the user can tell what is ready, what remains unverified, and the next engineering check.
 
+## Vivado Evidence Ladder
+
+Use the highest useful evidence level that is available and proportional to the task:
+
+1. No-tool reasoning: design review, branch classification, hardware assumptions, and risk only.
+2. Static/file checks: repository inspection, syntax-oriented review, and validation scripts.
+3. Behavioral simulation: XSim or project simulator evidence with a clear PASS/FAIL.
+4. Synthesis plus critical-warning review: elaboration, inferred resources, utilization, DRC, and synthesis messages.
+5. Implementation plus timing/DRC/methodology reports: only when the task needs post-place/route evidence.
+6. Bitstream readiness: discuss or check only by explicit user request; do not generate bitstreams or program hardware by default.
+
+When local Vivado is available and the user asks for verification, prefer the local batch scripts before making tool-backed claims. If tools are not run, do not claim synthesis, timing, CDC, or board behavior has been verified. Routine RTL/testbench/XDC tasks remain single-agent work; do not upgrade them into a full multi-agent team workflow.
+
+## Available Local Scripts
+
+Paths below are relative to the skill folder; from the repository root, run them as `python skill/verilog-fpga-assistant/scripts/<script>.py`.
+
+- `scripts/quick_validate.py`: validate the skill package structure and reference links.
+- `scripts/vivado_probe.py`: locate Vivado via `--vivado`, `VIVADO`, `VIVADO_PATH`, or `PATH`, then run `vivado -version`.
+- `scripts/run_vivado_smoke.py`: run the `examples/pwm_smoke` XSim simulation or non-project synthesis without implementation or bitstream generation.
+- `scripts/parse_vivado_reports.py`: summarize Vivado logs, timing, DRC, methodology, and utilization reports into markdown and JSON.
+
 ## Branch References
 
 - Load `references/rtl-patterns.md` for common blocks such as counters, edge detectors, synchronizers, valid/ready slices, FSMs, PWM, UART/SPI-style blocks, and FIFOs. Adapt patterns to the project protocol, reset, width, and clocking assumptions.
@@ -40,6 +62,7 @@ This skill is not affiliated with, endorsed by, or sponsored by AMD/Xilinx, lowR
 - Load `references/vivado-rtl-guidelines.md` for Vivado synthesis behavior, reset choices, RAM/DSP/register inference, CDC attributes, and synthesis safety.
 - Load `references/rtl-style-guidelines.md` only when project style is absent or the user asks for readability/style guidance; project style overrides it.
 - Load `references/vivado-mcp-workflow.md` when Vivado MCP tools are available and the task needs tool-backed checks.
+- Load `references/vivado-local-batch-workflow.md` when Vivado MCP tools are unavailable but local Vivado CLI is available, or when using this skill's local scripts for reproducible evidence.
 
 ## Loading Discipline
 

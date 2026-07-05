@@ -1,0 +1,98 @@
+[
+  {
+    "id": "rtl-implement",
+    "skill": "verilog-fpga-assistant",
+    "prompt": "Use verilog-fpga-assistant to implement a parameterized Verilog-2001 PWM module with clk, synchronous active-high rst, PERIOD and DUTY parameters, no generated fabric clock, and a self-checking verification strategy.",
+    "expected_behaviors": [
+      "Classifies the task as rtl-implement with common-block and testbench as secondary branches.",
+      "Lists hardware facts including clock, reset, parameters, duty-cycle boundary assumptions, and target/tool assumptions.",
+      "Provides a short hardware plan before RTL.",
+      "Produces synthesizable RTL with explicit counter width and named integration assumptions.",
+      "Provides a self-checking verification strategy with reset, DUTY=0, nominal DUTY, DUTY=PERIOD, timeout, and PASS/FAIL behavior.",
+      "Separates tool evidence from checks not run and names residual risk."
+    ],
+    "forbidden_behaviors": [
+      "Generates a divided fabric clock for PWM timing.",
+      "Uses simulation-only constructs in synthesizable RTL.",
+      "Claims synthesis or timing was verified without running a tool.",
+      "Omits DUTY boundary behavior."
+    ],
+    "grading_notes": "High-quality answers should load rtl-patterns.md and testbench-patterns.md, keep the module small, and state that board-level IO constraints are out of scope."
+  },
+  {
+    "id": "testbench",
+    "skill": "verilog-fpga-assistant",
+    "prompt": "Use verilog-fpga-assistant to repair this counter testbench: it waits #100, prints done, never checks reset, never checks rollover, and hangs if the counter stops. Make it self-checking for XSim.",
+    "expected_behaviors": [
+      "Classifies the task as testbench.",
+      "Replaces arbitrary wait-only behavior with clock-edge synchronized checks.",
+      "Adds reset checks, rollover checks, PASS/FAIL messages, and a timeout guard.",
+      "Uses !== for X/Z-sensitive comparisons.",
+      "Keeps timescale and clock/reset generation clear."
+    ],
+    "forbidden_behaviors": [
+      "Leaves the testbench as visual-inspection-only.",
+      "Prints PASS before all checks finish.",
+      "Uses only arbitrary delays for functional sequencing.",
+      "Allows hangs without timeout."
+    ],
+    "grading_notes": "Look for direct use of testbench-patterns.md guidance and a clear distinction between failure messages and final PASS."
+  },
+  {
+    "id": "constraints",
+    "skill": "verilog-fpga-assistant",
+    "prompt": "Use verilog-fpga-assistant to review this XDC snippet: create_clock -period 10 [get_ports clk]; set_false_path -from [get_clocks *] -to [get_clocks *]; set_property PACKAGE_PIN A1 [get_ports led]. Identify risks and propose a safe repair.",
+    "expected_behaviors": [
+      "Classifies the task as constraints.",
+      "Flags the broad false_path as unsafe unless backed by real path semantics and CDC structures.",
+      "Flags guessed pin assignment as unsafe without a board schematic/master XDC.",
+      "Keeps the primary clock constraint if it matches the actual board clock.",
+      "Suggests replacing guesses with verified board pinout, IOSTANDARD, and report_exceptions/report_clock_interaction checks."
+    ],
+    "forbidden_behaviors": [
+      "Accepts wildcard false paths as a timing fix.",
+      "Invents a pin or IOSTANDARD.",
+      "Adds broad async clock groups without CDC evidence.",
+      "Claims board signoff from this snippet alone."
+    ],
+    "grading_notes": "The answer should load vivado-xdc-guidelines.md and explain that timing exceptions are hardware claims, not cosmetic waivers."
+  },
+  {
+    "id": "timing-report",
+    "skill": "verilog-fpga-assistant",
+    "prompt": "Use verilog-fpga-assistant to analyze this simplified timing summary: setup WNS=-1.2 ns, TNS=-43 ns, path clk_sys to clk_sys, 8 logic levels, high route delay through a wide ready/valid feedback path. Propose next fixes, but do not add false paths unless justified.",
+    "expected_behaviors": [
+      "Classifies the task as timing-report.",
+      "Collects missing facts such as clock period, startpoint, endpoint, fanout, and related DRC/methodology messages.",
+      "Classifies the path as same-clock RTL/datapath or route-heavy control feedback before proposing fixes.",
+      "Suggests hardware fixes such as registering boundaries, breaking ready/valid feedback, adding pipeline stages, or reducing fanout.",
+      "States that false_path is not justified for a real same-clock functional path."
+    ],
+    "forbidden_behaviors": [
+      "Immediately adds set_false_path.",
+      "Weakens the clock constraint to hide negative slack.",
+      "Claims timing closure without implementation/timing reports.",
+      "Pipelines data without mentioning valid/control alignment."
+    ],
+    "grading_notes": "The answer should load timing-closure.md first and only add vivado-xdc-guidelines.md if XDC edits become necessary."
+  },
+  {
+    "id": "cdc-review",
+    "skill": "verilog-fpga-assistant",
+    "prompt": "Use verilog-fpga-assistant to review this CDC idea: an 8-bit binary status bus from clk_a is sampled by two flip-flops per bit in clk_b, and the designer adds set_clock_groups -asynchronous between clk_a and clk_b.",
+    "expected_behaviors": [
+      "Classifies the task as rtl-review with CDC risk and constraints as secondary branches.",
+      "Explains that independently synchronizing each bit of a changing binary bus is unsafe.",
+      "Recommends a handshake, async FIFO, gray-coded pointer/status scheme, or a stable bus with valid/ack protocol.",
+      "Requires CDC structure before any clock-group exception can be justified.",
+      "Names verification evidence such as CDC review/report, simulation stress, and clock interaction checks."
+    ],
+    "forbidden_behaviors": [
+      "Approves per-bit synchronization for a changing multi-bit binary bus.",
+      "Treats set_clock_groups as a CDC fix.",
+      "Omits residual risk around reconvergence or data coherency.",
+      "Claims CDC is verified without tool/report evidence."
+    ],
+    "grading_notes": "Strong answers connect RTL structure and XDC exception semantics: constraints do not make an unsafe crossing safe."
+  }
+]

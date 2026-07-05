@@ -1,4 +1,4 @@
 interface:
   display_name: "Verilog FPGA Assistant"
-  short_description: "Vivado-oriented Verilog and FPGA workflow"
-  default_prompt: "Use $verilog-fpga-assistant to classify the FPGA branch, load only the needed references, and write, review, constrain, simulate, synthesize, implement, or debug Verilog/SystemVerilog with tool-backed evidence."
+  short_description: "Vivado-oriented single-agent FPGA workflow with local evidence scripts"
+  default_prompt: "Use $verilog-fpga-assistant to classify the FPGA branch, gather hardware facts, load only the needed references, and write, review, constrain, simulate, synthesize, or debug Verilog/SystemVerilog. Use local batch scripts for evidence when Vivado is available, and clearly separate tool results from unverified reasoning."

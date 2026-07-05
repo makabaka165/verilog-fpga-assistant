@@ -17,9 +17,9 @@
 
 ## What This Skill Is For
 
-Verilog FPGA Assistant is the compact FPGA assistant skill: use it for everyday RTL, testbench, XDC, Vivado/XSim report, and timing-analysis tasks where one agent can do the work directly.
+Verilog FPGA Assistant is a compact FPGA assistant skill for everyday RTL, testbench, XDC, Vivado/XSim report, and timing-analysis tasks where one agent can work directly.
 
-It is designed to make an AI agent behave more like an FPGA engineer: classify the task branch, gather hardware facts, load only the relevant reference, act on the artifact, verify what can be verified, and hand off assumptions plus residual risk.
+It steers the agent to classify the task branch, gather hardware facts, load only the relevant reference, act on the artifact, verify what can be verified, and report assumptions plus residual risk.
 
 Use this skill for:
 
@@ -32,7 +32,7 @@ Use this skill for:
 | Vivado reports | XSim logs, synthesis warnings, utilization, DRC, methodology, timing summaries |
 | Timing debug | Path classification before proposing RTL or XDC changes |
 
-For heavier work that benefits from explicit AI hardware roles, handoff packets, evidence ledgers, and Orchestrator arbitration, use [fpga-multi-agent-team](https://github.com/makabaka165/fpga-multi-agent-team) instead.
+For heavier work that benefits from explicit AI hardware roles, handoff packets, evidence ledgers, and orchestrator arbitration, use [fpga-multi-agent-team](https://github.com/makabaka165/fpga-multi-agent-team) instead.
 
 ## Install
 
@@ -68,6 +68,7 @@ skill/verilog-fpga-assistant/
   SKILL.md
   agents/openai.yaml
   references/
+  scripts/
 ```
 
 ## Usage
@@ -121,15 +122,24 @@ flowchart LR
 .
 |-- README.md
 |-- README.zh-CN.md
-|-- LICENSE
-|-- NOTICE
-|-- ATTRIBUTIONS.md
-|-- LEGAL_REVIEW.md
+|-- evals/
+|   |-- README.md
+|   `-- evals.json
+|-- examples/
+|   `-- pwm_smoke/
+|       |-- README.md
+|       |-- constraints/pwm_smoke.xdc
+|       |-- rtl/pwm.v
+|       `-- tb/tb_pwm.v
 `-- skill/
     `-- verilog-fpga-assistant/
         |-- SKILL.md
-        |-- agents/
-        |   `-- openai.yaml
+        |-- agents/openai.yaml
+        |-- scripts/
+        |   |-- quick_validate.py
+        |   |-- vivado_probe.py
+        |   |-- run_vivado_smoke.py
+        |   `-- parse_vivado_reports.py
         `-- references/
             |-- rtl-style-guidelines.md
             |-- vivado-rtl-guidelines.md
@@ -137,27 +147,37 @@ flowchart LR
             |-- timing-closure.md
             |-- rtl-patterns.md
             |-- testbench-patterns.md
-            `-- vivado-mcp-workflow.md
+            |-- vivado-mcp-workflow.md
+            `-- vivado-local-batch-workflow.md
 ```
 
 ## Validation Status
 
-This version has been checked as a Codex skill package:
+Validation is reproducible from the repository root:
 
-```text
-quick_validate.py: passed
-agents/openai.yaml: parsed successfully
+```bash
+python skill/verilog-fpga-assistant/scripts/quick_validate.py skill/verilog-fpga-assistant
+python skill/verilog-fpga-assistant/scripts/vivado_probe.py --vivado E:/Xilinx/Vivado
+python skill/verilog-fpga-assistant/scripts/run_vivado_smoke.py --vivado E:/Xilinx/Vivado --mode sim
+python skill/verilog-fpga-assistant/scripts/run_vivado_smoke.py --vivado E:/Xilinx/Vivado --mode synth --part xc7a35tcpg236-1
 ```
 
-It was also smoke-tested during development with Vivado 2024.2 on a small PWM example:
+Latest local validation:
 
 ```text
-XSim behavioral simulation: PASS
-Vivado synthesis: completed with 0 errors and 0 critical warnings
-Implementation / bitstream: not run
+quick_validate.py: PASS
+vivado_probe.py: PASS, Vivado v2024.2 (64-bit), E:\Xilinx\Vivado\2024.2\bin\vivado.bat
+run_vivado_smoke.py --mode sim: PASS, ERROR=0, CRITICAL WARNING=0, WARNING=0, PASS line found
+run_vivado_smoke.py --mode synth --part xc7a35tcpg236-1: PASS, ERROR=0, CRITICAL WARNING=0, WARNING=1
+parse_vivado_reports.py: WNS=7.067, TNS=0.000, WHS=4.500, THS=0.000
+git diff --check: PASS
 ```
 
-Board-level readiness still requires real board constraints, pin locations, I/O standards, configuration voltage, external I/O timing where applicable, and post-implementation timing/DRC/methodology evidence.
+`vivado_probe.py` exits with code 2 when Vivado is not found and explains how to set `--vivado`, `VIVADO`, or `VIVADO_PATH`. Passing a Vivado install root such as `E:/Xilinx/Vivado` is supported; the script resolves the versioned `bin/vivado.bat` or `bin/vivado` path.
+
+The Vivado smoke test is a local example for script validation, not board-level signoff. It runs behavioral simulation and optional non-project synthesis only. Implementation, bitstream generation, hardware programming, real board pin constraints, I/O standards, configuration voltage, and external I/O timing are not run or implied by default.
+
+The synthesis smoke DRC report is expected to include board-level warnings such as missing `PACKAGE_PIN`, `IOSTANDARD`, `CFGBVS`, and `CONFIG_VOLTAGE`, because the example XDC intentionally contains only a clock constraint.
 
 ## Design Boundaries
 

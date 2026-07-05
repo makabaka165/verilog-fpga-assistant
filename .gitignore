@@ -9,6 +9,7 @@ __pycache__/
 .pytest_cache/
 
 # Vivado/Xilinx generated files
+build/
 .Xil/
 *.jou
 *.log
@@ -26,4 +27,3 @@ __pycache__/
 *.dcp
 *.bit
 *.ltx
-

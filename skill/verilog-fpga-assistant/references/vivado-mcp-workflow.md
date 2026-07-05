@@ -2,6 +2,8 @@
 
 Use this reference when Vivado MCP tools are available and the task requires tool-backed evidence.
 
+When MCP is unavailable but local Vivado CLI is available, load `vivado-local-batch-workflow.md` and use batch scripts or generated Tcl for reproducible evidence.
+
 ## Check Order
 
 Prefer the cheapest useful check first:

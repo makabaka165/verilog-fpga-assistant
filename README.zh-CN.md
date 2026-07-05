@@ -6,7 +6,7 @@
 
 # Verilog FPGA Assistant
 
-**面向 Vivado Verilog/SystemVerilog FPGA 工作流的单助手 Codex Skill。**
+**面向 Vivado Verilog/SystemVerilog FPGA 工作流的单 agent Codex Skill。**
 
 ![Skill](https://img.shields.io/badge/Skill-Verilog%20FPGA%20Assistant-2563eb)
 ![Mode](https://img.shields.io/badge/Mode-Single%20Agent-0f766e)
@@ -17,9 +17,9 @@
 
 ## 这个 Skill 适合做什么？
 
-Verilog FPGA Assistant 是一个紧凑的 FPGA assistant skill：适合日常 RTL、testbench、XDC、Vivado/XSim 报告和时序分析任务，默认由单个 agent 直接完成。
+Verilog FPGA Assistant 是一个轻量 FPGA assistant skill，适合日常 RTL、testbench、XDC、Vivado/XSim 报告和时序分析任务，默认由单个 agent 直接完成。
 
-它的目标是让 AI Agent 更像 FPGA 工程师一样工作：先分类任务分支，收集硬件事实，只加载相关 reference，再对产物执行实现/审查/调试，最后报告已经验证的证据、没有运行的检查、假设和剩余风险。
+它会引导 agent 先分类任务分支、收集硬件事实、只加载相关 reference、处理目标产物、验证可验证的部分，并报告假设与残余风险。
 
 适用场景：
 
@@ -27,12 +27,12 @@ Verilog FPGA Assistant 是一个紧凑的 FPGA assistant skill：适合日常 RT
 | --- | --- |
 | RTL 实现 | counter、PWM、FSM、UART/SPI 风格模块、FIFO、ready/valid slice、synchronizer |
 | RTL 审查 | 综合安全、复位行为、CDC 风险、位宽问题、RAM/DSP 推断 |
-| Testbench | 自检测试、timeout guard、scoreboard、复位和边界条件覆盖 |
+| Testbench | 自检查测试、timeout guard、scoreboard、复位和边界覆盖 |
 | 约束 | XDC 主时钟、派生时钟、IO timing、clock group、false/multicycle path 审查 |
 | Vivado 报告 | XSim log、综合 warning、utilization、DRC、methodology、timing summary |
 | 时序调试 | 先分类 timing path，再提出 RTL 或 XDC 修改 |
 
-如果任务需要明确的 AI 硬件角色、handoff packet、evidence ledger、Orchestrator 仲裁或 release-grade 团队流程，请使用 [fpga-multi-agent-team](https://github.com/makabaka165/fpga-multi-agent-team)。
+如果任务需要明确的 AI 硬件角色、handoff packet、evidence ledger 或 orchestrator 仲裁，请使用 [fpga-multi-agent-team](https://github.com/makabaka165/fpga-multi-agent-team)。
 
 ## 安装
 
@@ -68,6 +68,7 @@ skill/verilog-fpga-assistant/
   SKILL.md
   agents/openai.yaml
   references/
+  scripts/
 ```
 
 ## 使用方式
@@ -121,15 +122,24 @@ flowchart LR
 .
 |-- README.md
 |-- README.zh-CN.md
-|-- LICENSE
-|-- NOTICE
-|-- ATTRIBUTIONS.md
-|-- LEGAL_REVIEW.md
+|-- evals/
+|   |-- README.md
+|   `-- evals.json
+|-- examples/
+|   `-- pwm_smoke/
+|       |-- README.md
+|       |-- constraints/pwm_smoke.xdc
+|       |-- rtl/pwm.v
+|       `-- tb/tb_pwm.v
 `-- skill/
     `-- verilog-fpga-assistant/
         |-- SKILL.md
-        |-- agents/
-        |   `-- openai.yaml
+        |-- agents/openai.yaml
+        |-- scripts/
+        |   |-- quick_validate.py
+        |   |-- vivado_probe.py
+        |   |-- run_vivado_smoke.py
+        |   `-- parse_vivado_reports.py
         `-- references/
             |-- rtl-style-guidelines.md
             |-- vivado-rtl-guidelines.md
@@ -137,27 +147,37 @@ flowchart LR
             |-- timing-closure.md
             |-- rtl-patterns.md
             |-- testbench-patterns.md
-            `-- vivado-mcp-workflow.md
+            |-- vivado-mcp-workflow.md
+            `-- vivado-local-batch-workflow.md
 ```
 
-## 校验状态
+## 验证状态
 
-当前版本已按 Codex skill 包进行检查：
+在仓库根目录可复现运行：
+
+```bash
+python skill/verilog-fpga-assistant/scripts/quick_validate.py skill/verilog-fpga-assistant
+python skill/verilog-fpga-assistant/scripts/vivado_probe.py --vivado E:/Xilinx/Vivado
+python skill/verilog-fpga-assistant/scripts/run_vivado_smoke.py --vivado E:/Xilinx/Vivado --mode sim
+python skill/verilog-fpga-assistant/scripts/run_vivado_smoke.py --vivado E:/Xilinx/Vivado --mode synth --part xc7a35tcpg236-1
+```
+
+最近一次本地验证结果：
 
 ```text
-quick_validate.py: passed
-agents/openai.yaml: parsed successfully
+quick_validate.py: PASS
+vivado_probe.py: PASS, Vivado v2024.2 (64-bit), E:\Xilinx\Vivado\2024.2\bin\vivado.bat
+run_vivado_smoke.py --mode sim: PASS, ERROR=0, CRITICAL WARNING=0, WARNING=0, 找到 PASS 行
+run_vivado_smoke.py --mode synth --part xc7a35tcpg236-1: PASS, ERROR=0, CRITICAL WARNING=0, WARNING=1
+parse_vivado_reports.py: WNS=7.067, TNS=0.000, WHS=4.500, THS=0.000
+git diff --check: PASS
 ```
 
-开发过程中也用 Vivado 2024.2 对一个小型 PWM 样例做过 smoke test：
+如果没有找到 Vivado，`vivado_probe.py` 会以退出码 2 结束，并说明如何设置 `--vivado`、`VIVADO` 或 `VIVADO_PATH`。脚本支持传入 `E:/Xilinx/Vivado` 这样的 Vivado 安装根目录，并自动解析到版本化的 `bin/vivado.bat` 或 `bin/vivado`。
 
-```text
-XSim behavioral simulation: PASS
-Vivado synthesis: completed with 0 errors and 0 critical warnings
-Implementation / bitstream: not run
-```
+Vivado smoke test 是本地脚本验证样例，不是板级 signoff。它只运行 behavioral simulation 和可选 non-project synthesis。默认不运行 implementation、bitstream 生成或硬件烧录，也不暗示真实板级 pin 约束、I/O standard、configuration voltage 或 external I/O timing 已经验证。
 
-板级就绪仍然需要真实板卡约束、pin 位置、I/O standard、configuration voltage、必要的 external I/O timing，以及 post-implementation timing/DRC/methodology 证据。
+综合 smoke 的 DRC 报告中出现缺少 `PACKAGE_PIN`、`IOSTANDARD`、`CFGBVS`、`CONFIG_VOLTAGE` 等板级 warning 是预期现象，因为示例 XDC 故意只包含 clock constraint。
 
 ## 设计边界
 
